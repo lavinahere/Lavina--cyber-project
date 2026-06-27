@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberDefense Threat Center</title>
+    <style>
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #21262d;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #58a6ff;
+            margin: 0;
+            font-size: 28px;
+        }
+        .header p {
+            color: #8b949e;
+            margin: 5px 0 0 0;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .panel {
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 20px;
+        }
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .right-panel {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+        }
+        h2 {
+            color: #f0f6fc;
+            font-size: 18px;
+            margin-top: 0;
+            border-bottom: 1px solid #30363d;
+            padding-bottom: 10px;
+        }
+        label {
+            font-size: 14px;
+            color: #c9d1d9;
+            font-weight: 600;
+            display: block;
+            margin-bottom: 8px;
+        }
+        select, input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            background-color: #010409;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: #c9d1d9;
+            font-size: 14px;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+        }
+        button {
+            background-color: #238636;
+            color: #ffffff;
+            border: 1px solid rgba(240,246,252,0.1);
+            border-radius: 6px;
+            padding: 12px 20px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: 0.2s;
+        }
+        button:hover {
+            background-color: #2ea043;
+        }
+        button.stop {
+            background-color: #da3637;
+        }
+        button.stop:hover {
+            background-color: #f85149;
+        }
+        .inject-btn {
+            background-color: #1f6feb;
+            margin-top: 5px;
+        }
+        .inject-btn:hover {
+            background-color: #388bfd;
+        }
+        .terminal {
+            background-color: #010409;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 15px;
+            font-family: 'Courier New', Courier, monospace;
+            height: 450px;
+            overflow-y: auto;
+            box-shadow: inset 0 0 10px #000;
+        }
+        .log-entry {
+            margin-bottom: 8px;
+            line-height: 1.4;
+            font-size: 14px;
+        }
+        .safe { color: #56d364; }
+        .warning { color: #e3b341; }
+        .critical { color: #f85149; font-weight: bold; }
+        .timestamp { color: #8b949e; margin-right: 10px; }
+        .legend {
+            background: #21262d; 
+            padding: 12px; 
+            border-radius: 6px; 
+            font-size: 13px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🛡️ CyberDefense Threat Center</h1>
+        <p>Real-Time Packet Stream & Protocol Analyzer</p>
+    </div>
+
+    <div class="container">
+        <!-- Control Panel -->
+        <div class="panel left-panel">
+            <div>
+                <h2>Control Console</h2>
+                <button id="simButton" onclick="toggleSimulation()">Start Live Traffic Simulator</button>
+            </div>
+            
+            <div style="border-top: 1px solid #30363d; padding-top: 15px;">
+                <h3 style="color: #f0f6fc; font-size: 16px; margin-top: 0;">Inject Custom Packet</h3>
+                
+                <label for="protocolSelect">Protocol:</label>
+                <select id="protocolSelect">
+                    <option value="HTTP">HTTP (Port 80)</option>
+                    <option value="SSH">SSH (Port 22)</option>
+                    <option value="FTP">FTP (Port 21)</option>
+                </select>
+
+                <label for="customPayload">Raw Payload String:</label>
+                <input type="text" id="customPayload" placeholder="e.g., DROP TABLE or admin123">
+                
+                <button class="inject-btn" onclick="injectPacket()">⚡ Inject & Parse Packet</button>
+            </div>
+
+            <div class="legend">
+                <strong>Analysis Guide:</strong><br>
+                🟢 Green = Normal Verified Traffic<br>
+                🟡 Yellow = Suspicious Brute-Force Guessing<br>
+                🔴 Red = Critical Database Injection Attack
+            </div>
+        </div>
+
+        <!-- Terminal Monitor -->
+        <div class="panel right-panel">
+            <h2>Live Packet Stream</h2>
+            <div class="terminal" id="terminalLog">
+                <div class="log-entry" style="color: #8b949e;">[System status: ONLINE]</div>
+                <div class="log-entry" style="color: #8b949e;">[Ready for packet parsing. Use the console to start automated feed or inject custom strings.]</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let intervalId = null;
+        const automatedLogs = [
+            { type: 'safe', proto: 'HTTP', text: 'GET /index.html Auth-Bearer Token_xyz123 -> Normal Traffic Verified.' },
+            { type: 'safe', proto: 'HTTP', text: 'GET /images/logo.png cache=true -> Normal Traffic Verified.' },
+            { type: 'warning', proto: 'SSH', text: 'Connection closed by authenticating user root -> Potential SSH Brute-Force Activity.' },
+            { type: 'critical', proto: 'HTTP', text: 'GET /items?id=12; DROP TABLE users;-- -> CRITICAL: SQL Injection Attack Detected!' },
+            { type: 'critical', proto: 'HTTP', text: 'GET /../../etc/passwd -> CRITICAL: Directory Traversal Vulnerability Attempt!' }
+        ];
+
+        function toggleSimulation() {
+            const button = document.getElementById('simButton');
+            const terminal = document.getElementById('terminalLog');
+
+            if (intervalId) {
+                clearInterval(intervalId);
+                intervalId = null;
+                button.innerText = 'Start Live Traffic Simulator';
+                button.classList.remove('stop');
+                logSystemMessage("Simulation Paused by User.");
+            } else {
+                button.innerText = 'Stop Traffic Simulator';
+                button.classList.add('stop');
+                logSystemMessage("Automated Threat Feed Started.");
+                
+                intervalId = setInterval(() => {
+                    let randomLog = automatedLogs[Math.floor(Math.random() * automatedLogs.length)];
+                    printLog(randomLog.type, randomLog.proto, randomLog.text);
+                }, 2500);
+            }
+        }
+
+        function injectPacket() {
+            const protocol = document.getElementById('protocolSelect').value;
+            const payload = document.getElementById('customPayload').value.trim();
+            
+            if (!payload) {
+                alert("Please enter a payload string to test!");
+                return;
+            }
+
+            let type = 'safe';
+            let analysisResult = 'Normal Traffic Verified.';
+
+            // Basic Rule-Based Security Logic (Simulated Firewall rule checking)
+            let upperPayload = payload.toUpperCase();
+            if (upperPayload.includes("DROP") || upperPayload.includes("SELECT") || upperPayload.includes("OR 1=1")) {
+                type = 'critical';
+                analysisResult = `CRITICAL: SQL Injection Attack Blocked! Payload contained illegal database command.`;
+            } else if (upperPayload.includes("ETC/PASSWD") || upperPayload.includes("../")) {
+                type = 'critical';
+                analysisResult = `CRITICAL: System Directory Traversal Attack Blocked! Attempted root folder access.`;
+            } else if (protocol === 'SSH' && (upperPayload.includes("ADMIN") || upperPayload.includes("PASSWORD") || upperPayload.length < 5)) {
+                type = 'warning';
+                analysisResult = `WARNING: Suspicious Authentication Payload on SSH Port. Flagged for brute force tracking.`;
+            }
+
+            printLog(type, protocol, `INJECTED DATA: "${payload}" -> ${analysisResult}`);
+            document.getElementById('customPayload').value = ''; // Clear input field
+        }
+
+        function printLog(type, proto, text) {
+            const terminal = document.getElementById('terminalLog');
+            let time = new Date().toLocaleTimeString();
+            let logHTML = `<div class="log-entry ${type}"><span class="timestamp">[${time}]</span> [Protocol: ${proto}] ${text}</div>`;
+            terminal.innerHTML += logHTML;
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function logSystemMessage(msg) {
+            const terminal = document.getElementById('terminalLog');
+            let time = new Date().toLocaleTimeString();
+            terminal.innerHTML += `<div class="log-entry" style="color: #8b949e;"><span class="timestamp">[${time}]</span> [SYSTEM] ${msg}</div>`;
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+    </script>
+</body>
+</html>
